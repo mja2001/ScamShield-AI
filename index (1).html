@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ScamShield AI</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <style>
+    body { background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); }
+    .risk-low { border-color: #22c55e; background: #f0fdf4; }
+    .risk-medium { border-color: #eab308; background: #fefce8; }
+    .risk-high { border-color: #f97316; background: #fff7ed; }
+    .risk-critical { border-color: #ef4444; background: #fef2f2; }
+  </style>
+</head>
+<body class="min-h-screen text-slate-100 p-4 md:p-8">
+  <div class="max-w-3xl mx-auto">
+    <!-- Header -->
+    <div class="text-center mb-8">
+      <div class="inline-flex items-center gap-3 bg-slate-800/50 backdrop-blur px-6 py-3 rounded-2xl border border-slate-700">
+        <i class="fas fa-shield-alt text-emerald-400 text-3xl"></i>
+        <div>
+          <h1 class="text-3xl font-bold tracking-tight">ScamShield AI</h1>
+          <p class="text-slate-400 text-sm">Detect scams & deepfake risks in seconds</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Input Card -->
+    <div class="bg-slate-800/70 backdrop-blur rounded-2xl border border-slate-700 p-6 mb-6 shadow-xl">
+      <label class="block text-sm font-medium mb-2 text-slate-300">Paste suspicious message, email, or describe the call/voice</label>
+      <textarea id="message" rows="6" placeholder="Example: 'Your bank account is blocked. Click this link and share OTP to unblock immediately...'"
+        class="w-full bg-slate-900 border border-slate-600 rounded-xl p-4 text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 resize-none"></textarea>
+
+      <div class="flex flex-col sm:flex-row gap-3 mt-4">
+        <button onclick="analyze()" id="analyzeBtn"
+          class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-3 px-6 rounded-xl transition flex items-center justify-center gap-2">
+          <i class="fas fa-search"></i> Analyze Risk
+        </button>
+        <button onclick="loadExample()"
+          class="bg-slate-700 hover:bg-slate-600 text-slate-200 font-medium py-3 px-6 rounded-xl transition">
+          Try Example
+        </button>
+      </div>
+    </div>
+
+    <!-- Result -->
+    <div id="result" class="hidden"></div>
+
+    <!-- Footer -->
+    <p class="text-center text-slate-500 text-xs mt-10">
+      Built for PromptWars x Syntax Squad · Vibe Coding Hackathon<br>
+      Always verify with official sources. This is an AI assistant, not a guarantee.
+    </p>
+  </div>
+
+  <script>
+    const EXAMPLE = `Your HDFC account has been temporarily suspended due to unusual activity. To unlock it immediately, click the link below and verify your details including OTP and UPI PIN. Failure to do so within 2 hours will result in permanent blockage. Link: http://hdfc-verify-secure.xyz`;
+
+    function loadExample() {
+      document.getElementById('message').value = EXAMPLE;
+    }
+
+    async function analyze() {
+      const message = document.getElementById('message').value.trim();
+      if (!message) {
+        alert('Please paste a message first.');
+        return;
+      }
+
+      const btn = document.getElementById('analyzeBtn');
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Analyzing...';
+
+      // Simulated high-quality analysis (replace with real Gemini call)
+      // In production, call Google AI Studio / Gemini with the system prompt from README
+      const analysis = simulateAnalysis(message);
+
+      renderResult(analysis);
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fas fa-search"></i> Analyze Risk';
+    }
+
+    function simulateAnalysis(text) {
+      const lower = text.toLowerCase();
+      let risk = "Low";
+      let flags = [];
+      let explanation = "This message does not show strong scam indicators.";
+      let actions = ["Stay cautious with unsolicited messages", "Never share OTPs or passwords"];
+      let aiLikelihood = "not applicable";
+
+      if (lower.includes("otp") || lower.includes("upi pin") || lower.includes("password")) {
+        risk = "Critical";
+        flags.push("Requests sensitive information (OTP / UPI PIN / password)");
+      }
+      if (lower.includes("click") && (lower.includes("link") || lower.includes("http"))) {
+        risk = risk === "Critical" ? "Critical" : "High";
+        flags.push("Contains suspicious link urging immediate action");
+      }
+      if (lower.includes("urgent") || lower.includes("immediately") || lower.includes("within") || lower.includes("suspended") || lower.includes("blocked")) {
+        if (risk === "Low") risk = "Medium";
+        flags.push("Creates false urgency or account threat");
+      }
+      if (lower.includes("bank") || lower.includes("hdfc") || lower.includes("sbi") || lower.includes("account")) {
+        flags.push("Impersonates a bank or financial institution");
+        if (risk === "Low") risk = "Medium";
+      }
+      if (lower.includes("deepfake") || lower.includes("voice") || lower.includes("video call")) {
+        aiLikelihood = "possible";
+        flags.push("Mentions or involves voice/video that could be AI-generated");
+      }
+
+      if (flags.length >= 3) risk = "Critical";
+      else if (flags.length === 2) risk = "High";
+      else if (flags.length === 1 && risk === "Low") risk = "Medium";
+
+      if (risk === "Critical" || risk === "High") {
+        explanation = "This message shows multiple classic scam patterns: urgency, impersonation, and requests for sensitive data. It is highly likely to be fraudulent.";
+        actions = [
+          "Do not click any links",
+          "Never share OTP, UPI PIN, or passwords",
+          "Contact your bank only through the official app or known number",
+          "Report the message as spam"
+        ];
+      } else if (risk === "Medium") {
+        explanation = "Some warning signs are present. Treat this with caution and verify independently.";
+        actions = ["Verify through official channels", "Do not share personal details", "Look for more red flags"];
+      }
+
+      if (flags.length === 0) {
+        flags = ["No major red flags detected"];
+      }
+
+      return {
+        risk_level: risk,
+        red_flags: flags.slice(0, 5),
+        explanation,
+        recommended_actions: actions,
+        ai_generated_likelihood: aiLikelihood
+      };
+    }
+
+    function renderResult(data) {
+      const riskClass = {
+        "Low": "risk-low",
+        "Medium": "risk-medium",
+        "High": "risk-high",
+        "Critical": "risk-critical"
+      }[data.risk_level] || "risk-medium";
+
+      const riskColor = {
+        "Low": "text-green-700",
+        "Medium": "text-yellow-700",
+        "High": "text-orange-700",
+        "Critical": "text-red-700"
+      }[data.risk_level];
+
+      const html = `
+        <div class="bg-white text-slate-800 rounded-2xl border-4 ${riskClass} p-6 shadow-2xl">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-2xl font-bold ${riskColor}">Risk: ${data.risk_level}</h2>
+            <span class="text-sm text-slate-500">AI Likelihood: ${data.ai_generated_likelihood}</span>
+          </div>
+          <div class="mb-4">
+            <h3 class="font-semibold text-slate-700 mb-2">Red Flags</h3>
+            <ul class="space-y-1">
+              ${data.red_flags.map(f => `<li class="flex items-start gap-2"><i class="fas fa-exclamation-triangle text-amber-500 mt-1"></i> ${f}</li>`).join('')}
+            </ul>
+          </div>
+          <div class="mb-4">
+            <h3 class="font-semibold text-slate-700 mb-1">Explanation</h3>
+            <p class="text-slate-600">${data.explanation}</p>
+          </div>
+          <div>
+            <h3 class="font-semibold text-slate-700 mb-2">Recommended Actions</h3>
+            <ul class="space-y-1">
+              ${data.recommended_actions.map(a => `<li class="flex items-start gap-2"><i class="fas fa-check-circle text-emerald-600 mt-1"></i> ${a}</li>`).join('')}
+            </ul>
+          </div>
+        </div>
+      `;
+
+      const resultDiv = document.getElementById('result');
+      resultDiv.innerHTML = html;
+      resultDiv.classList.remove('hidden');
+      resultDiv.scrollIntoView({ behavior: 'smooth' });
+    }
+  </script>
+</body>
+</html>
